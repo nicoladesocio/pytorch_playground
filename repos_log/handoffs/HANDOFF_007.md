@@ -81,3 +81,10 @@ Seed 43 and seed 44 each passed all eight cells across both caches.
 
 - The container started for this run must be removed before the PR is considered complete.
 - `git status` and any generated files must be checked before commit.
+
+## PR
+
+- **Branch:** `agent/sgd-clip-verdict-and-val-pool`
+- **Pull request:** https://github.com/nicoladesocio/pytorch_playground/pull/7
+- **Commit:** `eeb4c73` plus the handoff PR-link follow-up
+- **Status:** Open; not merged.
