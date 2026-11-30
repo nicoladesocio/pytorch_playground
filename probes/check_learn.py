@@ -19,10 +19,18 @@ real samplers, and enough steps to actually move. It sweeps the full matrix
     python probes/check_learn.py                       # every cache, best device each
     python probes/check_learn.py --device cuda
     python probes/check_learn.py --cache <dir> --steps 400
+    python probes/check_learn.py --arm both --image-size 227   # the P2-15 A/B
+
+Run one seed per process, and run the processes *serially*. Three concurrent runs share
+the 20 host cores and the `AlexNet cpu` cell goes from ~111 s to ~666 s, which quietly
+invalidates the whole CPU column (seen in E039). A CPU cell's wall time is a sanity check
+on the run: if it is several times its usual value, something else was on the machine.
 
 A cell PASSES when train loss ends below 0.6x that network's own chance level (see
 `check_overfit2.chance_loss` and kanban `P2-17` -- GoogLeNet's combined loss starts at
-1.6*ln(K), so comparing it to ln(K) calls a healthy network broken).
+1.6*ln(K), so comparing it to ln(K) calls a healthy network broken). With 32 images that
+threshold is coarse: one image is 3.1 percentage points of accuracy, so treat differences
+of one or two images as noise, not signal.
 
 Exit code 0 only if every requested cell passed.
 """
@@ -224,9 +232,29 @@ def main():
     ap.add_argument("--steps", type=int, default=200)
     ap.add_argument("--batch", type=int, default=32)
     ap.add_argument("--classes", type=int, default=10)
+    # `--image-size` is NOT a pure input-resolution knob. The same value is handed to the
+    # model constructor (AlexNet/model.py:75 derives fc1's input dim from a dummy forward
+    # at `image_size`; GoogLeNet/model.py:53 does the same for the aux heads' spatial
+    # sizes), so changing it also changes the parameter count and the init draw:
+    # AlexNet 30.0 M params at 160 vs 58.3 M at 227, GoogLeNet 7.2 M vs 10.3 M. Resolution,
+    # parameter count and the init stream therefore cannot be separated with this flag, and
+    # a 160-vs-227 comparison is not a resolution ablation. Measured in P2-28; the coupling
+    # is deliberate (it is what makes an arbitrary --image_size not crash inside nn.Linear)
+    # and is documented rather than removed. Keep >=128 or GoogLeNet's aux heads collapse
+    # (P2-16).
     ap.add_argument("--image-size", type=int, default=160,
-                    help="keep >=128 or GoogLeNet's aux heads collapse (P2-16)")
-    ap.add_argument("--lr", type=float, default=3e-3)
+                    help="keep >=128 or GoogLeNet's aux heads collapse (P2-16); also "
+                         "changes parameter count and init draw -- see comment above")
+    # Default was 3e-3, which sits in the middle of the probe's own failure band and made
+    # PASS/FAIL a function of the probe rather than the network. E032 swept lr on the same
+    # batch/seed/images at 227 px: 1e-3 -> 16/16 PASS, 3e-3 -> 4/8, 1e-2 -> 2/16. E039
+    # reproduced the 3e-3 instability on a 36-cell matrix (34/36, with the 2 failures
+    # moving between caches and devices across seeds 42/43/44). E040 re-ran the full
+    # matrix at 1e-3: 36/36 with the worst cell at 0.6666 against a 1.3816 threshold, a
+    # 2.07x margin. 1e-3 is the default now; pass --lr 3e-3 to reproduce E039.
+    # NB run_cell() optimises with Adam, so this is Adam's lr, not the SGD lr of
+    # E033-E038 -- the two are unrelated knobs and neither finding transfers to the other.
+    ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--arm", default="eval", choices=["eval", "train", "both"],
                     help="eval = fixed pixels (CenterCrop); train = re-augment the same "

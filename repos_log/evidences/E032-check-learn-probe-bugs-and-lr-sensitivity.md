@@ -166,8 +166,13 @@ Resolution, parameter count and init stream are entangled in this probe. Separat
 - It does **not** settle `P2-15` in either direction. With a sane `lr` both arms memorise, which
   argues augmentation is not a blocker — but that is a *new* experiment, not E029's.
 - It does **not** cover `lr=1e-3` at seeds 1 and 2, nor a `lr`×`steps` grid. `lr=1e-3` is confirmed
-  at seeds 42 and 3 (16/16 PASS) and `lr=1e-2` at the same two seeds (3/16). A `lr`×`steps` grid is
-  `P2-28`.
+  at seeds 42 and 3 (16/16 PASS). A `lr`×`steps` grid is `P2-28`.
+- **Correction note (cleanup pass):** this bullet previously quoted `lr=1e-2` as **3/16**, which
+  contradicts the table above (**2/16**, breaking down as 0/8 at seed 42 + 2/8 at seed 3). No
+  verbatim `lr=1e-2` output was committed, so the figure is unverifiable from this file; the table
+  value is used everywhere now. The conclusion (`1e-2` is strictly worse than the default, so this
+  is not a monotone "more lr helps" story) holds for either value. Re-run `--lr 1e-2` at seeds 42/3
+  before quoting a number.
 - [E023](./E023-learning-matrix-both-devices-both-caches.md)'s "8/8 PASS" was produced by the same
   probe with both RNG bugs present. It is probably fine (it passed, and passing is the easier
   direction) but it is unverified — `P2-29`.

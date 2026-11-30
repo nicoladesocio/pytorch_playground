@@ -200,19 +200,21 @@ Verified output of the second command:
 
 ```
 Executing training command:
-/usr/bin/python /workspace/GoogLeNet/train.py --version_name googlenet_v1 --num_classes 64 \
-  --checkpoint_path /workspace/GoogLeNet/checkpoints --train_samples 51200 --val_samples 2048 --batch_size 64
+/usr/bin/python /workspace/GoogLeNet/train.py --version_name googlenet_v1 --dataset_name ILSVRC/imagenet-1k --cache_root /workspace/Data/datasets --num_classes 64 --image_size 227 --checkpoint_path /workspace/GoogLeNet/checkpoints --log_path /workspace/GoogLeNet/logs --train_samples 51200 --val_samples 2048 --batch_size 64 --max_epochs 60 --optimizer adam --scheduler cosine --lr 0.0001 --weight_decay 0.0001 --eta_min 1e-06 --aux_loss_weight 0.3 --swa --swa_lrs 0.0001 --swa_epoch_start 0.8 --annealing_epochs 2 --precision 32 --accelerator auto --num_workers 8 --seed 42
 ```
 
-Note the container-only `/workspace/...` paths leaking into the generated command (kanban
-`P1-4`), and that `python -m trainer` is currently the **only** working form of that command
-(kanban `P1-3`) — the `python trainer ...` and `python trainer/trainer.py ...` forms documented
-in the READMEs crash.
+Note the container-only `/workspace/...` paths leaking into the generated command — the
+registry's `default_parameters` still stores absolute paths (`model_dir`/`module_file` are
+relative, `P3-5`/E018), and `python -m trainer` is currently the **only** working form of that
+command (kanban `P1-3`) — the `python trainer ...` and `python trainer/trainer.py ...` forms
+documented in the READMEs crash.
 
 ### 3.5 Importing model modules
 
-`GoogLeNet/model.py` uses `from inception import ...`, a bare top-level import that only
-resolves when `GoogLeNet/` itself is on `sys.path`. When probing from the repo root, set both:
+`GoogLeNet/model.py` uses `from inception import ...` with a `try/except ImportError` fallback
+to `from GoogLeNet.inception import ...`, so it imports from the repo root
+(`PYTHONPATH=/workspace python -c "import GoogLeNet.model"`). `GoogLeNet/train.py` still has a
+bare `import model`, so probing that file directly needs `GoogLeNet/` on the path too:
 
 ```bash
 PYTHONPATH=/workspace:/workspace/GoogLeNet python -c "import model"
@@ -379,6 +381,7 @@ Append your host; do not delete other rows, and do not promote your row into a r
 |---|---|---|---|
 | WSL2, GTX 960M (HANDOFF_001–003) | `nicoladesocio` | ✅ via SSH | HTTPS push rejected (`Password authentication is not supported`), so push through a temporary SSH remote. `gh` not installed. GitKraken MCP `pull_request_create` worked. |
 | `LX0350043`, RTX A1000 (HANDOFF_004) | `F93194C_stla` via `GH_TOKEN`, **but `nicoladesocio` in the gh keyring** | ✅ once the env token is unset | `gh` v2.4.0 is installed. The injected `GH_TOKEN` identity is read-only (`push: false`) and shadows the keyring login, so the first push 403s; `env -u GH_TOKEN git push` succeeds as `nicoladesocio`. `ssh -T` → `Permission denied (publickey)`; forking is blocked (Enterprise Managed User). GitKraken MCP is not available in this agent's toolset. |
+| `LX0350043`, RTX A1000 (HANDOFF_006) | `nicoladesocio` once the env tokens are unset | ✅ via `env -u GH_TOKEN -u GITHUB_TOKEN git push` | Same host as above. The injected `GH_TOKEN` is invalid (401), so both `gh auth status` and a plain push fail; unset both env vars. `ssh -T` still → `Permission denied (publickey)`. |
 
 Two traps that recur across hosts:
 
@@ -418,34 +421,24 @@ REPO=$(git rev-parse --show-toplevel) && cd "$REPO"
 # 0. hardware probe — FIRST command of every session (§3.0)
 python probes/check_hardware.py
 
-# 1. build the image once (§3.1). Works on GPU and CPU-only hosts.
-docker build -f Dockerfile.gpu -t ppg-gpu:latest .
+# 1. build the image once and start the dev container: §3.1 has the exact
+# `docker build -f Dockerfile.gpu` and `docker run` commands, flag by flag.
 
-# 2. start the dev container
-# --entrypoint bash is required: the image's CMD is /bin/bash, so without it the
-# trailing `-c "sleep infinity"` is treated as the executable and the container dies
-# with `exec: "-c": executable file not found in $PATH`. (§3.1 has the flag; this
-# block used to omit it and reproduce that error verbatim.)
-docker run -d --name ppg-dev --gpus all --shm-size=8g --entrypoint bash \
-  -v "$REPO:/workspace" -w /workspace \
-  -v "$HOME/.cache/huggingface:/root/.cache/huggingface" \
-  ppg-gpu:latest -c "sleep infinity"
-
-# 3. the two parameterless deliverables (§3.4)
+# 2. the two parameterless deliverables (§3.4)
 docker exec ppg-dev bash -lc 'cd /workspace && python AlexNet/train_final.py --smoke'
 docker exec ppg-dev bash -lc 'cd /workspace && python GoogLeNet/train_final.py --smoke'
 
-# 4. probes
+# 3. probes
 docker exec ppg-dev bash -lc 'cd /workspace && python probes/check_hardware.py'
 docker exec ppg-dev bash -lc 'cd /workspace && python probes/check_overfit2.py --device cuda'
 docker exec ppg-dev bash -lc 'cd /workspace && python probes/check_labels2.py'
 docker exec ppg-dev bash -lc 'cd /workspace && python probes/check_resume.py'
 
-# 5. trainer CLI (registry.json is gitignored -> register first)
+# 4. trainer CLI (registry.json is gitignored -> register first)
 docker exec ppg-dev bash -lc 'cd /workspace && python -m trainer register --model-name GoogLeNet'
 docker exec ppg-dev bash -lc 'cd /workspace && python -m trainer train GoogLeNet --dry-run'
 
-# 6. clean up (§5.7)
+# 5. clean up (§5 rule 9)
 docker rm -f ppg-dev
 ```
 
