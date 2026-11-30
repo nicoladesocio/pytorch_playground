@@ -86,12 +86,11 @@ CONFIG = {
     "lr_gamma": 0.1,
     "scheduler": "cosine",
 
-    # Throughput on a "bigger GPU" PC. 96 fits comfortably in 10-12 GB at 227px with
-    # bf16; raise to 128/192 on a 16-24 GB card and keep lr proportional.
-    # CAVEAT: E031 measured lr=3e-4 at batch_size=32 on a 6 GB card. 96 here is an
-    # unmeasured extrapolation -- lr was never swept at this batch size (P2-26).
-    "batch_size": 96,
-    "eval_batch_size": 128,
+    # Throughput. E031 measured lr=3e-4 at batch_size=32, eval_batch_size=64 on the
+    # 6 GB RTX A1000 card and observed convergence. These are the shipped sizes:
+    # they avoid an unmeasured lr/batch extrapolation. P2-26.
+    "batch_size": 32,
+    "eval_batch_size": 64,
     "precision": "16-mixed",                # bf16/fp16 autocast -- the single biggest
                                             # speed/VRAM win on a modern GPU
     "accelerator": "auto",

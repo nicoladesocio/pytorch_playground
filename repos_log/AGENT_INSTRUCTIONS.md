@@ -280,10 +280,10 @@ is what makes your results comparable with another agent's on different silicon.
 
 ### 4.4 Sizing on a GPU
 
-The `CONFIG` in both `train_final.py` targets a ≥10 GB card (`16-mixed`, batch 96/128 at
-227 px). On a 6 GB card that OOMs — halve the batch and keep the rest of the recipe. `--smoke`
-sizes (1024/256 samples, 2 epochs, batch 16) fit comfortably on 6 GB and are what an agent
-should run. `sm_80+` also gets `bf16-mixed`, which is more numerically stable than `16-mixed`
+The final CONFIGs ship pairings measured on a 6 GB card: AlexNet uses batch 32/eval 64 with
+lr 3e-4, and GoogLeNet uses batch 64/eval 128 with lr 1e-4. Do not extrapolate larger batches
+with the same lr. `--smoke` sizes (1024/256 samples, 2 epochs, batch 16) fit comfortably on
+6 GB and are what an agent should run. `sm_80+` also gets `bf16-mixed`, which is more numerically stable than `16-mixed`
 for these nets; if `16-mixed` produces NaN losses, try `bf16-mixed` before suspecting the model.
 
 ### 4.5 What is still true

@@ -97,11 +97,10 @@ Both models execute `Trainer.fit()` on CPU without error (HANDOFF_002).
 | AlexNet | **Yes — converged once, with Adam** | `val_acc` 4.58 % → 24.8 %, `val_loss` 4.03 → 3.11 ([E031](./evidences/E031-alexnet-adam-converges-sgd-pinned-at-chance.md)). Its SGD arm stays at chance. E031 attributed that to `gradient_clip_val=1.0` scaling every step by 0.037 against an init gradient norm of 26.9; **that attribution has since been refuted** — clip off and clip=30 are also exactly at chance, so the clip is not the blocker (`P2-25`, [E033](./evidences/E033-alexnet-sgd-grid-clip-init-and-budget-ruled-out.md)). Eight candidate causes are now eliminated by measurement — clip, fp16, step budget, init, schedule, gradient spread, dropout, `weight_decay` — across 19 SGD configurations ([E033](./evidences/E033-alexnet-sgd-grid-clip-init-and-budget-ruled-out.md)–[E038](./evidences/E038-per-group-lr-sgd-sweep.md)). `train_acc` never exceeds 1.95 % in any of them, so SGD fails to fit even its own training stream; the surviving suspect is the 4 153-unique-image effective training set. |
 
 Both models have now produced a verified converged run with committed evidence, which is the
-half of "Trainable?" that had been open since HANDOFF_001. What is **not** yet met is the rest of
-the definition of done above: the converged runs were stopped early (epoch 36 / 12 of 60) so there
-is no full-length checkpoint, the `CONFIG` throughput numbers are unmeasured at the batch sizes
-shipped (`P2-26`), and no run has been made reproducible end-to-end from `train_final.py` on the
-target hardware.
+half of "Trainable?" that had been open since HANDOFF_001. P2-26 resolved the throughput
+ambiguity by shipping the batch sizes already measured on the 6 GB RTX A1000 card: AlexNet 32/64
+and GoogLeNet 64/128 train/eval batches. What remains is a full-length checkpoint and a run made
+reproducible end-to-end from `train_final.py` on the target hardware.
 
 **Validation resolution (`P2-27`, resolved).** `create_eval_sampler` covers every in-class
 validation sample exactly once, so `val_acc` is quantised in steps of `100 / (in-class val
