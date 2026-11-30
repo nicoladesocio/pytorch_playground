@@ -49,3 +49,10 @@ Evidence: [E042](../evidences/E042-final-config-batch-pairings-and-smoke.md).
 
 P1-3 remains TODO. Full final convergence and a reproducible end-to-end final-run checkpoint remain
 human-run work on the target hardware.
+
+## PR
+
+- **Branch:** `agent/resolve-final-config`
+- **Pull request:** https://github.com/nicoladesocio/pytorch_playground/pull/8
+- **Commit:** `0dc10b6`
+- **Status:** Open; not merged.
