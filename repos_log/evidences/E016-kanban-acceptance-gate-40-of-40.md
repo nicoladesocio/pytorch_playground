@@ -4,7 +4,7 @@
 |---|---|
 | **Status** | CONFIRMED |
 | **Cards** | the `P1-*` / `P2-*` batch closed in HANDOFF_003 |
-| **Command** | `python probes/check_final.py` |
+| **Command** | `PYTHONPATH=/workspace python probes/check_final.py` |
 | **First recorded** | [HANDOFF_003 §6.5](../handoffs/HANDOFF_003.md) |
 
 ## Method

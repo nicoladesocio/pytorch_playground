@@ -33,16 +33,19 @@ Run **serially**, one seed at a time. See §Caveats for why this matters.
 
 ```bash
 docker exec ppg-dev6 bash -lc 'cd /workspace && python -u probes/check_learn.py \
-  --device both --steps 200 --seed 42'
+  --device both --steps 200 --lr 3e-3 --seed 42'
 
 docker exec ppg-dev6 bash -lc 'cd /workspace && python -u probes/check_learn.py \
-  --device both --steps 200 --seed 43'
+  --device both --steps 200 --lr 3e-3 --seed 43'
 
 docker exec ppg-dev6 bash -lc 'cd /workspace && python -u probes/check_learn.py \
-  --device both --steps 200 --seed 44'
+  --device both --steps 200 --lr 3e-3 --seed 44'
 ```
 
-Everything except `--seed` is the probe's default: `lr=3e-3`, `steps=200`, `batch=32`,
+`--lr 3e-3` is written out even though it was the probe's default when these runs were
+made. [E040](./E040-check-learn-default-lr-retune.md) changes that default to `1e-3`, and
+a command block that silently inherits a moving default stops being a recipe the moment
+the default moves. Everything else is still the probe's default: `steps=200`, `batch=32`,
 `classes=10`, `image_size=160`, `arm=eval`. ~11 min per seed.
 
 ## Result
@@ -175,5 +178,4 @@ Seed 44 produced the identical table and the identical `OVERALL` line.
 42/43/44; GoogLeNet 18/18, AlexNet 16/18". The claim that both networks learn from real images
 stands; the claim that `check_learn.py` can *certify* it at `lr=3e-3` does not. The fix is `P2-28` —
 retune the default `lr`, which is what the `lr=1e-3` replication in
-E040 (`E040-check-learn-default-lr-retune.md`, written alongside the `--lr` default change)
-addresses.
+[E040](./E040-check-learn-default-lr-retune.md) addresses.

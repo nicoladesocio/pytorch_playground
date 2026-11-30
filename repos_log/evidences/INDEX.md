@@ -47,7 +47,7 @@ open the handoff it came from. Handoffs are for narrative and decisions; this fo
 | [E020](./E020-cpu-smoke-bit-exact-parity.md) | CPU smoke runs reproduce bit-exactly on a 2nd machine | CONFIRMED | `P0-5`, `P2-19` |
 | [E021](./E021-gpu-smoke-runs.md) | GPU smoke runs: mixed precision executes on both models | CONFIRMED (executes only) | `P3-13`, `P2-22` |
 | [E022](./E022-overfit-one-batch-gpu.md) | Overfit-one-batch on GPU: both architectures learn | CONFIRMED | `P2-11`, `P2-23` |
-| [E023](./E023-learning-matrix-both-devices-both-caches.md) | Learning matrix: real images, both devices, both caches (8/8) | CONFIRMED — **unverified**: produced by `check_learn.py` before the two RNG bugs in [E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md) were fixed (`P2-29`) | `P2-21`, `P2-15` |
+| [E023](./E023-learning-matrix-both-devices-both-caches.md) | Learning matrix: real images, both devices, both caches (8/8) | **SUPERSEDED by [E039](./E039-e023-learning-matrix-not-reproducible-across-seeds.md)** — produced by `check_learn.py` before the two RNG bugs in [E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md) were fixed; the conclusion stands, the 8/8 does not (`P2-29`) | `P2-21`, `P2-15` |
 | [E024](./E024-canonical-subset-correct-cache-key.md) | Canonical subset at the correct `seed=42` cache key | CONFIRMED | `P1-8` |
 | [E025](./E025-label-image-alignment-through-sampler.md) | Label/image alignment through the real sampler | CONFIRMED | `P2-18` |
 | [E026](./E026-parquet-resume-exact.md) | Parquet download resume is byte-exact | CONFIRMED | `P3-11` |
@@ -55,15 +55,17 @@ open the handoff it came from. Handoffs are for narrative and decisions; this fo
 | [E028](./E028-argument-contract-rejects-unknown-args.md) | `train_final.py` rejects unknown arguments | CONFIRMED → fixed | `P2-24` |
 | [E029](./E029-augmentation-ab-both-arms-identical-images.md) | Augmentation A/B: both arms on identical images; train arm memorises at 227 px | **SUPERSEDED** by E032 — the two arms did not share a batch and the batch was unseeded | `P2-15` (reopened), `P2-21` |
 | [E030](./E030-googlenet-converged-run.md) | GoogLeNet converges: `val_acc` 34.6 % vs 1.56 % chance | CONFIRMED | `P2-14`, `P2-11`, `P2-10` |
-| [E031](./E031-alexnet-adam-converges-sgd-pinned-at-chance.md) | AlexNet: Adam converges, SGD pinned at chance by `gradient_clip_val=1.0` | Measurements CONFIRMED; **causal claim superseded** by E033 | `P2-14`, `P2-11`, `P2-12`, `P2-25` |
+| [E031](./E031-alexnet-adam-converges-sgd-pinned-at-chance.md) | AlexNet: Adam converges, SGD pinned at chance (`gradient_clip_val` causation later refuted) | Measurements CONFIRMED; **causal claim superseded** by E033 | `P2-14`, `P2-11`, `P2-12`, `P2-25` |
 | [E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md) | `check_learn.py` had two RNG bugs; its verdict is dominated by its own default `lr` | CONFIRMED | `P2-15`, `P2-28`, `P2-29`, `P2-21` |
-| [E033](./E033-alexnet-sgd-grid-clip-init-and-budget-ruled-out.md) | AlexNet SGD: 12 arms across clip × lr × precision, plus two 7 680-step arms, all on chance; Adam control at the same budget leaves chance | CONFIRMED (negative) — **supersedes the causal claim in E031**; `P2-25` stays open | `P2-25`, `P2-12` |
+| [E033](./E033-alexnet-sgd-grid-clip-init-and-budget-ruled-out.md) | AlexNet SGD: 9 arms across clip × lr × precision, plus two 7 680-step arms, all on chance; Adam control at the same budget leaves chance | CONFIRMED (negative) — **supersedes the causal claim in E031**; `P2-25` stays open | `P2-25`, `P2-12` |
 | [E034](./E034-alexnet-init-gradient-norms-span-1e4-googlenet-does-not.md) | AlexNet's per-tensor init gradient norms span 1.5 × 10⁴; GoogLeNet's span 6.3 × 10² | CONFIRMED | `P2-25`, `P2-12` |
 | [E035](./E035-alexnet-init-is-not-what-blocks-sgd.md) | The uniform `std=0.01` init is not what blocks SGD (memorises 3/4 fixed batches); `kaiming` is actively broken | CONFIRMED (negative) | `P2-25`, `P2-12` |
 | [E036](./E036-validation-pool-size-and-accuracy-resolution.md) | Validation is 153 images (0.654 %); `val_samples=16384` gives 1030 (0.0971 %) | CONFIRMED — `P2-27` resolved | `P2-27` |
 | [E037](./E037-lr-schedule-is-stepped-per-epoch-and-healthy.md) | The cosine schedule is stepped per **epoch** and the LR stays healthy — a source-reading theory, refuted by measurement | CONFIRMED (negative) | `P2-25` |
 | [E038](./E038-per-group-lr-sgd-sweep.md) | Per-group feature/head `lr` up to 100× does not rescue SGD (feature displacement saturates); neither do dropout off, `weight_decay=0`, or both | CONFIRMED (negative) | `P2-25` |
 | [E039](./E039-e023-learning-matrix-not-reproducible-across-seeds.md) | E023's "8/8 PASS" is not reproducible: 34/36 cells across 3 seeds, and the 2 failures move between caches and devices | CONFIRMED — **supersedes E023**; `P2-29` resolved | `P2-29`, `P2-21`, `P2-28` |
+| [E040](./E040-check-learn-default-lr-retune.md) | `check_learn.py` at `lr=1e-3`: 36/36 cells across seeds 42/43/44, worst cell 0.6666 against a 1.3816 threshold | CONFIRMED — resolves `P2-28`; the new default `lr` | `P2-28`, `P2-21`, `P2-29` |
+| [E041](./E041-augmentation-ab-at-227-px-canonical-caches.md) | Augmentation A/B at 227 px: 24/24 canonical-cache cells pass across seeds 42/43/44 | CONFIRMED - resolves `P2-15` | `P2-15` |
 
 ## Reading shortcuts
 
@@ -75,13 +77,15 @@ open the handoff it came from. Handoffs are for narrative and decisions; this fo
 - **"Why did earlier runs look flat?"** → [E030](./E030-googlenet-converged-run.md): an epoch on the
   canonical cache is 4 153 samples = 65 steps at batch 64, so 18 "epochs" was ~1 170 optimiser
   steps. `--train_samples_per_epoch` is the knob.
-- **"Is augmentation stopping learning?"** → unresolved. [E029](./E029-augmentation-ab-both-arms-identical-images.md)
-  said no, but it is **superseded**: its two arms were fed different batches
-  ([E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md)). `P2-15` is back in TODO.
+- **"Is augmentation stopping learning?"** → no for fixed-batch memorisation in the corrected
+  227 px A/B. [E041](./E041-augmentation-ab-at-227-px-canonical-caches.md) reports **24/24 PASS**
+  across seeds 42/43/44 on both canonical caches. [E029](./E029-augmentation-ab-both-arms-identical-images.md)
+  was invalid and is superseded because its two arms used different batches
+  ([E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md)).
 - **"Can I trust a `check_learn.py` PASS/FAIL?"** → read
   [E032](./E032-check-learn-probe-bugs-and-lr-sensitivity.md) first. The probe's default `lr=3e-3`
   sits in a bad spot: the same batch/seed flips PASS→FAIL on `lr` alone (`1e-3` → 16/16 PASS,
-  `3e-3` → 4/8, `1e-2` → 3/16). Never close a card on one unseeded `check_learn` run.
+  `3e-3` → 4/8, `1e-2` → 2/16). Never close a card on one unseeded `check_learn` run.
 - **"Why is AlexNet's SGD arm at chance?"** → **not** the clip. [E031](./E031-alexnet-adam-converges-sgd-pinned-at-chance.md)
   said `gradient_clip_val=1.0` scales every step by 0.037; that causal claim is **superseded** —
   clip off and clip=30 are also exactly at chance
