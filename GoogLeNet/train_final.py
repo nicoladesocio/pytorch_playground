@@ -59,8 +59,9 @@ CONFIG = {
     # Optimisation. Adam was the configuration that actually trained in this repo;
     # the paper's SGD+StepLR is available via --optimizer sgd on train.py, but the
     # baked-in recipe is the one that was observed to converge.
-    # CAVEAT: E030 measured lr=1e-4 at batch_size=64 on a 6 GB card. The 128 below is
-    # an unmeasured extrapolation -- lr was never swept at this batch size (P2-26).
+    # CAVEAT resolved by P2-26: E030 measured lr=1e-4 at batch_size=64,
+    # eval_batch_size=128 on the 6 GB RTX A1000 card and observed convergence.
+    # Ship that measured pairing rather than extrapolating to an untested larger batch.
     "max_epochs": 60,
     "optimizer": "adam",
     "lr": 1e-4,
@@ -74,10 +75,9 @@ CONFIG = {
     "swa_epoch_start": 0.8,
     "annealing_epochs": 2,
 
-    # Throughput on a "bigger GPU" PC. GoogLeNet is ~10.5M params, so 128 at 227px
-    # with bf16 fits in ~10 GB; raise to 192/256 on a 16-24 GB card.
-    "batch_size": 128,
-    "eval_batch_size": 192,
+    # Throughput measured at 227 px on the 6 GB RTX A1000 card (E030).
+    "batch_size": 64,
+    "eval_batch_size": 128,
     "precision": "16-mixed",
     "accelerator": "auto",
     "num_workers": 8,
